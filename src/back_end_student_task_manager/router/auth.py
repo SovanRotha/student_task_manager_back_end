@@ -3,7 +3,12 @@ from sqlalchemy.orm import Session
 
 from back_end_student_task_manager.database.connection import get_db
 from back_end_student_task_manager.controller import auth_controller
-from back_end_student_task_manager.schema.auth import LoginRequest, TokenResponse
+from back_end_student_task_manager.schema.auth import (
+    GoogleAuthRequest,
+    GoogleAuthResponse,
+    LoginRequest,
+    TokenResponse,
+)
 from back_end_student_task_manager.core.dependencies import get_current_user
 from back_end_student_task_manager.schema.user import UserCreate, UserResponse
 from back_end_student_task_manager.controller import user_controller
@@ -37,6 +42,15 @@ def login(
         credentials.email,
         credentials.password
     )
+
+
+# Login or register with Google ID token
+@router.post("/google", response_model=GoogleAuthResponse)
+def google_auth(
+    payload: GoogleAuthRequest,
+    db: Session = Depends(get_db),
+):
+    return auth_controller.google_auth(db, payload.id_token)
 
 
 # Get current authenticated user

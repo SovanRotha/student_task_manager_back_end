@@ -15,6 +15,7 @@ class Task(Base):
     status = Column(String(20), nullable=False, default="pending")
     due_date = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
+    deadline_notified_due_date = Column(DateTime(timezone=True), nullable=True)
 
 
 

@@ -1,7 +1,9 @@
 import os
-from dotenv import load_dotenv
+from pathlib import Path
+from dotenv import dotenv_values, load_dotenv
 
-load_dotenv()
+ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+load_dotenv(ENV_FILE)
 
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = int(os.getenv("DB_PORT", "5432"))
@@ -19,3 +21,17 @@ EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
 EMAIL_FROM = os.getenv("EMAIL_FROM", EMAIL_USERNAME)
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_TIMEOUT_SECONDS = int(os.getenv("EMAIL_TIMEOUT_SECONDS", "10"))
+
+GOOGLE_CLIENT_ID = (
+    os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    or (dotenv_values(ENV_FILE).get("GOOGLE_CLIENT_ID") or "").strip()
+)
+
+DEADLINE_REMINDER_HOURS = max(1, int(os.getenv("DEADLINE_REMINDER_HOURS", "1")))
+DEADLINE_CHECK_INTERVAL_SECONDS = max(
+    30, int(os.getenv("DEADLINE_CHECK_INTERVAL_SECONDS", "60"))
+)
+DEADLINE_ALERT_ENABLED = os.getenv("DEADLINE_ALERT_ENABLED", "true").lower() == "true"
+
+FIREBASE_CREDENTIALS_PATH = os.getenv("FIREBASE_CREDENTIALS_PATH")
+FIREBASE_CREDENTIALS_JSON = os.getenv("FIREBASE_CREDENTIALS_JSON")

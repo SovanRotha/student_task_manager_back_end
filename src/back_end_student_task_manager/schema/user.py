@@ -7,6 +7,7 @@ class UserResponse(BaseModel):
     name: str
     email: EmailStr
     role: str
+    auth_provider: str = "local"
     profile: str | None = None
     status: str
     created_at: datetime

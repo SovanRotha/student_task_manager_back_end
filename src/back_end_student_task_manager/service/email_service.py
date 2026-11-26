@@ -1,52 +1,63 @@
+from datetime import datetime
+import html
 import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
 
-from back_end_student_task_manager.core.config import (
-    EMAIL_FROM,
-    EMAIL_HOST,
-    EMAIL_PASSWORD,
-    EMAIL_PORT,
-    EMAIL_TIMEOUT_SECONDS,
-    EMAIL_USE_TLS,
-    EMAIL_USERNAME,
-)
+from back_end_student_task_manager.core import config
 
 logger = logging.getLogger(__name__)
+
+
+def _render_email_card(heading: str, accent_color: str, body_html: str) -> str:
+    escaped_heading = html.escape(heading)
+    return (
+        "<html><body style='font-family: Arial, sans-serif; color: #1E293B;'>"
+        "<div style='max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #E2E8F0; border-radius: 12px;'>"
+        f"<h2 style='margin-top: 0; color: {accent_color};'>{escaped_heading}</h2>"
+        f"{body_html}"
+        "<p style='color: #64748B; font-size: 13px;'>Student Task Manager</p>"
+        "</div></body></html>"
+    )
 
 
 def send_notification_email(
     recipient: str,
     title: str,
     message: str,
+    html_body: str | None = None,
 ) -> bool:
     """Send a notification email. Returns False if SMTP is not configured or fails."""
-    if not EMAIL_HOST or not EMAIL_FROM:
+    if not recipient or not config.EMAIL_HOST or not config.EMAIL_FROM:
         logger.warning("Email not sent: configure EMAIL_HOST and EMAIL_FROM")
         return False
 
     safe_title = " ".join(title.splitlines()).strip() or "You have a notification"
     email = EmailMessage()
     email["Subject"] = f"Student Task Manager: {safe_title}"
-    email["From"] = EMAIL_FROM
+    email["From"] = config.EMAIL_FROM
     email["To"] = recipient
     email.set_content(f"{safe_title}\n\n{message}")
+    if html_body:
+        email.add_alternative(html_body, subtype="html")
 
     try:
-        if EMAIL_PORT == 465:
+        if config.EMAIL_PORT == 465:
             with smtplib.SMTP_SSL(
-                EMAIL_HOST,
-                EMAIL_PORT,
-                timeout=EMAIL_TIMEOUT_SECONDS,
+                config.EMAIL_HOST,
+                config.EMAIL_PORT,
+                timeout=config.EMAIL_TIMEOUT_SECONDS,
                 context=ssl.create_default_context(),
             ) as smtp:
                 _login_and_send(smtp, email)
         else:
             with smtplib.SMTP(
-                EMAIL_HOST, EMAIL_PORT, timeout=EMAIL_TIMEOUT_SECONDS
+                config.EMAIL_HOST,
+                config.EMAIL_PORT,
+                timeout=config.EMAIL_TIMEOUT_SECONDS,
             ) as smtp:
-                if EMAIL_USE_TLS:
+                if config.EMAIL_USE_TLS:
                     smtp.starttls(context=ssl.create_default_context())
                 _login_and_send(smtp, email)
         return True
@@ -55,7 +66,134 @@ def send_notification_email(
         return False
 
 
+def send_deadline_reminder_email(
+    recipient: str,
+    user_name: str,
+    task_title: str,
+    due_date: datetime,
+    remaining_text: str,
+    task_priority: str | None = None,
+) -> bool:
+    """Send a formatted upcoming-deadline reminder email (compatible with Gmail SMTP)."""
+    due_str = due_date.strftime("%Y-%m-%d %H:%M UTC")
+    priority_label = (task_priority or "medium").capitalize()
+    title = f"Deadline approaching: {task_title}"
+    plain_message = (
+        f"Hi {user_name},\n\n"
+        f"Your task \"{task_title}\" is due {remaining_text} (due {due_str}).\n"
+        f"Priority: {priority_label}\n\n"
+        "Log in to Student Task Manager to review or complete it."
+    )
+
+    body_html = (
+        f"<p>Hi {html.escape(user_name)},</p>"
+        f"<p>Your task <strong>{html.escape(task_title)}</strong> is due "
+        f"<strong>{html.escape(remaining_text)}</strong>.</p>"
+        "<ul style='padding-left: 18px;'>"
+        f"<li><strong>Due date:</strong> {html.escape(due_str)}</li>"
+        f"<li><strong>Priority:</strong> {html.escape(priority_label)}</li>"
+        "</ul>"
+    )
+    return send_notification_email(
+        recipient=recipient,
+        title=title,
+        message=plain_message,
+        html_body=_render_email_card("Upcoming Task Deadline", "#5145CD", body_html),
+    )
+
+
+def send_overdue_task_email(
+    recipient: str,
+    user_name: str,
+    task_title: str,
+    due_date: datetime,
+    task_priority: str | None = None,
+) -> bool:
+    """Send a notice that an incomplete task is past its deadline."""
+    due_str = due_date.strftime("%Y-%m-%d %H:%M UTC")
+    priority_label = (task_priority or "medium").capitalize()
+    title = f"Task overdue: {task_title}"
+    plain_message = (
+        f"Hi {user_name},\n\n"
+        f'Your task "{task_title}" was due {due_str} and is still incomplete.\n'
+        f"Priority: {priority_label}\n\n"
+        "Log in to Student Task Manager to review or complete it."
+    )
+    body_html = (
+        f"<p>Hi {html.escape(user_name)},</p>"
+        f"<p>Your task <strong>{html.escape(task_title)}</strong> is overdue.</p>"
+        "<ul style='padding-left: 18px;'>"
+        f"<li><strong>Due date:</strong> {html.escape(due_str)}</li>"
+        f"<li><strong>Priority:</strong> {html.escape(priority_label)}</li>"
+        "</ul>"
+    )
+    return send_notification_email(
+        recipient=recipient,
+        title=title,
+        message=plain_message,
+        html_body=_render_email_card("Task Deadline Passed", "#DC2626", body_html),
+    )
+
+
+def send_task_created_email(
+    recipient: str,
+    user_name: str,
+    task_title: str,
+    due_date: datetime | None = None,
+    task_priority: str | None = None,
+) -> bool:
+    """Send an email confirming a new task was created successfully."""
+    priority_label = (task_priority or "medium").capitalize()
+    due_str = due_date.strftime("%Y-%m-%d %H:%M UTC") if due_date else "No due date"
+    title = f"Task created: {task_title}"
+    plain_message = (
+        f"Hi {user_name},\n\n"
+        f"Your task \"{task_title}\" has been created successfully.\n"
+        f"Due date: {due_str}\n"
+        f"Priority: {priority_label}\n"
+    )
+    body_html = (
+        f"<p>Hi {html.escape(user_name)},</p>"
+        f"<p>Your task <strong>{html.escape(task_title)}</strong> has been created successfully.</p>"
+        "<ul style='padding-left: 18px;'>"
+        f"<li><strong>Due date:</strong> {html.escape(due_str)}</li>"
+        f"<li><strong>Priority:</strong> {html.escape(priority_label)}</li>"
+        "</ul>"
+    )
+    return send_notification_email(
+        recipient=recipient,
+        title=title,
+        message=plain_message,
+        html_body=_render_email_card("Task Created Successfully", "#0EA5E9", body_html),
+    )
+
+
+def send_task_completed_email(
+    recipient: str,
+    user_name: str,
+    task_title: str,
+) -> bool:
+    """Send a congratulatory email when a task is marked completed."""
+    title = f"Task completed: {task_title}"
+    plain_message = (
+        f"Hi {user_name},\n\n"
+        f"Congratulations! You completed your task \"{task_title}\".\n"
+        "Keep up the great work!"
+    )
+    body_html = (
+        f"<p>Hi {html.escape(user_name)},</p>"
+        f"<p>Congratulations! You completed your task <strong>{html.escape(task_title)}</strong>.</p>"
+        "<p>Keep up the great work!</p>"
+    )
+    return send_notification_email(
+        recipient=recipient,
+        title=title,
+        message=plain_message,
+        html_body=_render_email_card("Congratulations! Task Done", "#16A34A", body_html),
+    )
+
+
 def _login_and_send(smtp: smtplib.SMTP, email: EmailMessage) -> None:
-    if EMAIL_USERNAME:
-        smtp.login(EMAIL_USERNAME, EMAIL_PASSWORD or "")
+    if config.EMAIL_USERNAME:
+        smtp.login(config.EMAIL_USERNAME, config.EMAIL_PASSWORD or "")
     smtp.send_message(email)

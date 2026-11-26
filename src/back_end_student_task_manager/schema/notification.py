@@ -32,3 +32,32 @@ class NotificationUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=100)
     type: str | None = Field(default=None, min_length=2, max_length=50)
     read_at: datetime | None = None
+
+
+class DeadlineCheckResponse(BaseModel):
+    checked: int
+    notifications_created: int
+    emails_sent: int
+    pushes_sent: int = 0
+    notifications: list[NotificationResponse]
+
+
+class FcmTokenRegisterRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=512)
+    platform: str = Field(default="web", min_length=2, max_length=30)
+
+
+class FcmTokenResponse(BaseModel):
+    id: int
+    user_id: int
+    token: str
+    platform: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PushDeliveryResponse(BaseModel):
+    sent: int
+    failed: int
+    removed_invalid: int

@@ -9,3 +9,5 @@ wheels/
 # Virtual environments
 .venv
 .env
+*firebase-adminsdk*.json
+firebase-service-account*.json

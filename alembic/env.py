@@ -11,6 +11,7 @@ from back_end_student_task_manager.model.category import Category
 from back_end_student_task_manager.model.task import Task
 from back_end_student_task_manager.model.notification import Notification
 from back_end_student_task_manager.model.activity import ActivityLog
+from back_end_student_task_manager.model.device_token import DeviceToken
 
 
 config = context.config

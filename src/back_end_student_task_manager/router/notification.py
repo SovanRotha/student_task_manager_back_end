@@ -4,12 +4,17 @@ from sqlalchemy.orm import Session
 from back_end_student_task_manager.database.connection import get_db
 from back_end_student_task_manager.controller import notification_controller
 from back_end_student_task_manager.schema.notification import (
+    DeadlineCheckResponse,
+    FcmTokenRegisterRequest,
+    FcmTokenResponse,
     NotificationCreate,
     NotificationUpdate,
     NotificationResponse
 )
 from back_end_student_task_manager.core.dependencies import get_current_user
 from back_end_student_task_manager.model.user import User
+from back_end_student_task_manager.service import deadline_alert_service
+from back_end_student_task_manager.service import firebase_service
 from back_end_student_task_manager.service.email_service import send_notification_email
 
 router = APIRouter(
@@ -23,6 +28,38 @@ router = APIRouter(
 @router.get("/", response_model=list[NotificationResponse])
 def index(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return notification_controller.index(db, current_user.id)
+
+
+# Check upcoming deadlines and trigger in-app + email alerts
+@router.post("/check-deadlines", response_model=DeadlineCheckResponse)
+def check_deadlines(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return deadline_alert_service.process_upcoming_deadline_alerts(
+        db, user_id=current_user.id
+    )
+
+
+@router.post("/device-tokens", response_model=FcmTokenResponse, status_code=status.HTTP_201_CREATED)
+def register_device_token(
+    payload: FcmTokenRegisterRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return firebase_service.register_device_token(
+        db, current_user.id, payload.token, payload.platform
+    )
+
+
+@router.delete("/device-tokens/{token}", status_code=status.HTTP_204_NO_CONTENT)
+def unregister_device_token(
+    token: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    firebase_service.unregister_device_token(db, current_user.id, token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # GET notification by ID
