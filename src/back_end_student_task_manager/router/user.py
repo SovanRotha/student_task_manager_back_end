@@ -46,6 +46,7 @@ def create(user: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{id}", response_model=UserResponse)
+@router.patch("/{id}", response_model=UserResponse)
 def update(
     id: int,
     user: UserUpdate,
