@@ -115,7 +115,14 @@ def _send_with_resend(
             logger.error("Resend email request returned HTTP %s", response.status)
             return False
     except HTTPError as exc:
-        logger.error("Resend email request failed with HTTP %s", exc.code)
+        # Include the provider's response so configuration errors (such as an
+        # unverified sender) are visible in Railway logs, without logging the API key.
+        error_detail = exc.read().decode("utf-8", errors="replace")
+        logger.error(
+            "Resend email request failed with HTTP %s: %s",
+            exc.code,
+            error_detail[:1000],
+        )
     except (URLError, OSError):
         logger.exception("Could not connect to Resend email API")
     return False

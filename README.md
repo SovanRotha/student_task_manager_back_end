@@ -9,9 +9,12 @@ Set `EMAIL_PROVIDER` to `smtp` (default) or `resend`. Railway Free, Trial, and
 Hobby services cannot send outbound SMTP, so use Resend there. Configure these
 variables in the Railway service's Variables panel, then redeploy:
 
-- `EMAIL_PROVIDER=resend`
 - `RESEND_API_KEY`: API key from Resend.
 - `EMAIL_FROM`: a sender address or domain verified in Resend.
+
+Setting `RESEND_API_KEY` automatically selects Resend unless `EMAIL_PROVIDER`
+is explicitly set. You can still set `EMAIL_PROVIDER=resend` to make the choice
+explicit.
 
 Resend sends through HTTPS, so it does not depend on Railway SMTP access. For
 local development, leave `EMAIL_PROVIDER=smtp` and use the SMTP settings below.
