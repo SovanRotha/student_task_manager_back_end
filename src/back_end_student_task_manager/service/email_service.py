@@ -41,6 +41,8 @@ def send_notification_email(
     email["Subject"] = f"Student Task Manager: {safe_title}"
     email["From"] = config.EMAIL_FROM
     email["To"] = recipient
+    if config.EMAIL_REPLY_TO:
+        email["Reply-To"] = config.EMAIL_REPLY_TO
     email.set_content(f"{safe_title}\n\n{message}")
     if html_body:
         email.add_alternative(html_body, subtype="html")
@@ -96,6 +98,8 @@ def _send_with_resend(
         "subject": f"Student Task Manager: {title}",
         "text": f"{title}\n\n{message}",
     }
+    if config.EMAIL_REPLY_TO:
+        payload["reply_to"] = [config.EMAIL_REPLY_TO]
     if html_body:
         payload["html"] = html_body
 

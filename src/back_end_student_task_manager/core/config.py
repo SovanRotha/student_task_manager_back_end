@@ -18,7 +18,13 @@ EMAIL_HOST = os.getenv("EMAIL_HOST")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USERNAME = os.getenv("EMAIL_USERNAME")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
-EMAIL_FROM = os.getenv("EMAIL_FROM", EMAIL_USERNAME)
+EMAIL_FROM = os.getenv("MAIL_FROM") or os.getenv("EMAIL_FROM", EMAIL_USERNAME)
+EMAIL_REPLY_TO = (
+    os.getenv("MAIL_REPLY_TO")
+    or os.getenv("EMAIL_REPLY_TO")
+    or EMAIL_USERNAME
+    or EMAIL_FROM
+)
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_TIMEOUT_SECONDS = int(os.getenv("EMAIL_TIMEOUT_SECONDS", "10"))
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()

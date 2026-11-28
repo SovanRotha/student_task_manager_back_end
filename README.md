@@ -10,7 +10,9 @@ Hobby services cannot send outbound SMTP, so use Resend there. Configure these
 variables in the Railway service's Variables panel, then redeploy:
 
 - `RESEND_API_KEY`: API key from Resend.
-- `EMAIL_FROM`: a sender address or domain verified in Resend.
+- `MAIL_FROM` (or `EMAIL_FROM`): a sender address or domain verified in Resend (for example,
+  `Student Task Manager <notifications@your-verified-domain.com>`).
+- `MAIL_REPLY_TO` (or `EMAIL_REPLY_TO`): your Gmail address, so replies go to your Gmail inbox.
 
 Setting `RESEND_API_KEY` automatically selects Resend unless `EMAIL_PROVIDER`
 is explicitly set. You can still set `EMAIL_PROVIDER=resend` to make the choice
@@ -25,7 +27,8 @@ Set the following values in `.env` to enable delivery (see `.env.example`):
 - `EMAIL_PORT`: SMTP port; port `465` uses SSL, otherwise STARTTLS is enabled
   when `EMAIL_USE_TLS=true`.
 - `EMAIL_USERNAME` and `EMAIL_PASSWORD`: SMTP credentials, if required.
-- `EMAIL_FROM`: sender address.
+- `EMAIL_FROM` or `MAIL_FROM`: sender address.
+- `EMAIL_REPLY_TO` or `MAIL_REPLY_TO`: optional reply-to address; defaults to `EMAIL_USERNAME`.
 - `EMAIL_USE_TLS`: enable STARTTLS for non-465 ports (default `true`).
 - `EMAIL_TIMEOUT_SECONDS`: connection timeout (default `10`).
 - `EMAIL_PROVIDER`: `smtp` (default) or `resend`.
