@@ -2,8 +2,19 @@
 
 When an authenticated user creates a notification, the API saves it for that
 user and queues an email alert to the email address on that user's account.
-Email delivery runs after the HTTP response is sent. If SMTP is unavailable,
-the notification remains saved and the send failure is logged by the API.
+Email delivery runs after the HTTP response is sent. If delivery fails, the
+notification remains saved and the send failure is logged by the API.
+
+Set `EMAIL_PROVIDER` to `smtp` (default) or `resend`. Railway Free, Trial, and
+Hobby services cannot send outbound SMTP, so use Resend there. Configure these
+variables in the Railway service's Variables panel, then redeploy:
+
+- `EMAIL_PROVIDER=resend`
+- `RESEND_API_KEY`: API key from Resend.
+- `EMAIL_FROM`: a sender address or domain verified in Resend.
+
+Resend sends through HTTPS, so it does not depend on Railway SMTP access. For
+local development, leave `EMAIL_PROVIDER=smtp` and use the SMTP settings below.
 
 Set the following values in `.env` to enable delivery (see `.env.example`):
 
@@ -14,6 +25,8 @@ Set the following values in `.env` to enable delivery (see `.env.example`):
 - `EMAIL_FROM`: sender address.
 - `EMAIL_USE_TLS`: enable STARTTLS for non-465 ports (default `true`).
 - `EMAIL_TIMEOUT_SECONDS`: connection timeout (default `10`).
+- `EMAIL_PROVIDER`: `smtp` (default) or `resend`.
+- `RESEND_API_KEY`: required when `EMAIL_PROVIDER=resend`.
 
 ### Gmail SMTP setup
 

@@ -1,9 +1,12 @@
 from datetime import datetime
 import html
+import json
 import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 from back_end_student_task_manager.core import config
 
@@ -29,8 +32,8 @@ def send_notification_email(
     html_body: str | None = None,
 ) -> bool:
     """Send a notification email. Returns False if SMTP is not configured or fails."""
-    if not recipient or not config.EMAIL_HOST or not config.EMAIL_FROM:
-        logger.warning("Email not sent: configure EMAIL_HOST and EMAIL_FROM")
+    if not recipient or not config.EMAIL_FROM:
+        logger.warning("Email not sent: recipient or EMAIL_FROM is missing")
         return False
 
     safe_title = " ".join(title.splitlines()).strip() or "You have a notification"
@@ -41,6 +44,16 @@ def send_notification_email(
     email.set_content(f"{safe_title}\n\n{message}")
     if html_body:
         email.add_alternative(html_body, subtype="html")
+
+    if config.EMAIL_PROVIDER == "resend":
+        return _send_with_resend(recipient, safe_title, message, html_body)
+
+    if config.EMAIL_PROVIDER != "smtp":
+        logger.error("Email not sent: unsupported EMAIL_PROVIDER %r", config.EMAIL_PROVIDER)
+        return False
+    if not config.EMAIL_HOST:
+        logger.warning("Email not sent: configure EMAIL_HOST for SMTP")
+        return False
 
     try:
         if config.EMAIL_PORT == 465:
@@ -64,6 +77,48 @@ def send_notification_email(
     except (OSError, smtplib.SMTPException):
         logger.exception("Could not send notification email to %s", recipient)
         return False
+
+
+def _send_with_resend(
+    recipient: str,
+    title: str,
+    message: str,
+    html_body: str | None,
+) -> bool:
+    """Send email through Resend's HTTPS API (works where outbound SMTP is blocked)."""
+    if not config.RESEND_API_KEY:
+        logger.error("Email not sent: RESEND_API_KEY is required for the Resend provider")
+        return False
+
+    payload = {
+        "from": config.EMAIL_FROM,
+        "to": [recipient],
+        "subject": f"Student Task Manager: {title}",
+        "text": f"{title}\n\n{message}",
+    }
+    if html_body:
+        payload["html"] = html_body
+
+    request = Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {config.RESEND_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=config.EMAIL_TIMEOUT_SECONDS) as response:
+            if 200 <= response.status < 300:
+                return True
+            logger.error("Resend email request returned HTTP %s", response.status)
+            return False
+    except HTTPError as exc:
+        logger.error("Resend email request failed with HTTP %s", exc.code)
+    except (URLError, OSError):
+        logger.exception("Could not connect to Resend email API")
+    return False
 
 
 def send_deadline_reminder_email(
