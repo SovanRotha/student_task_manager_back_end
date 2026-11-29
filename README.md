@@ -14,6 +14,11 @@ variables in the Railway service's Variables panel, then redeploy:
   `Student Task Manager <notifications@your-verified-domain.com>`).
 - `MAIL_REPLY_TO` (or `EMAIL_REPLY_TO`): your Gmail address, so replies go to your Gmail inbox.
 
+`onboarding@resend.dev` is a sandbox sender and can only deliver to the email
+address on your Resend account. For notifications to registered users, verify a
+domain in Resend and set `MAIL_FROM` to an address on that verified domain.
+The app uses the recipient user's database email address for delivery.
+
 Setting `RESEND_API_KEY` automatically selects Resend unless `EMAIL_PROVIDER`
 is explicitly set. You can still set `EMAIL_PROVIDER=resend` to make the choice
 explicit.

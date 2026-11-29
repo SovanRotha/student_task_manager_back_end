@@ -38,6 +38,7 @@ class DeadlineCheckResponse(BaseModel):
     checked: int
     notifications_created: int
     emails_sent: int
+    telegram_sent: int = 0
     pushes_sent: int = 0
     notifications: list[NotificationResponse]
 

@@ -32,6 +32,20 @@ EMAIL_PROVIDER = os.getenv(
     "EMAIL_PROVIDER", "resend" if RESEND_API_KEY else "smtp"
 ).strip().lower()
 
+# Telegram Bot API notifications. TELEBOT_TOKEN is accepted for compatibility
+# with python-telegram-bot/telebot naming; a destination chat ID is also needed.
+TELEGRAM_BOT_TOKEN = (
+    os.getenv("TELEGRAM_BOT_TOKEN")
+    or os.getenv("TELEBOT_TOKEN")
+    or os.getenv("TELEGRAM_TOKEN")
+    or ""
+).strip()
+TELEGRAM_CHAT_ID = (
+    os.getenv("TELEGRAM_CHAT_ID")
+    or os.getenv("TELEBOT_CHAT_ID")
+    or ""
+).strip()
+
 GOOGLE_CLIENT_ID = (
     os.getenv("GOOGLE_CLIENT_ID", "").strip()
     or (dotenv_values(ENV_FILE).get("GOOGLE_CLIENT_ID") or "").strip()

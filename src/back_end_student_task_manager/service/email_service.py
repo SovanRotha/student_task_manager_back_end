@@ -31,10 +31,12 @@ def send_notification_email(
     message: str,
     html_body: str | None = None,
 ) -> bool:
-    """Send a notification email. Returns False if SMTP is not configured or fails."""
+    """Send a notification email. Returns False if the provider is misconfigured or fails."""
     if not recipient or not config.EMAIL_FROM:
         logger.warning("Email not sent: recipient or EMAIL_FROM is missing")
         return False
+
+    logger.info("Sending notification email through provider=%s", config.EMAIL_PROVIDER)
 
     safe_title = " ".join(title.splitlines()).strip() or "You have a notification"
     email = EmailMessage()
@@ -75,6 +77,7 @@ def send_notification_email(
                 if config.EMAIL_USE_TLS:
                     smtp.starttls(context=ssl.create_default_context())
                 _login_and_send(smtp, email)
+        logger.info("Notification email accepted by SMTP")
         return True
     except (OSError, smtplib.SMTPException):
         logger.exception("Could not send notification email to %s", recipient)
@@ -115,6 +118,14 @@ def _send_with_resend(
     try:
         with urlopen(request, timeout=config.EMAIL_TIMEOUT_SECONDS) as response:
             if 200 <= response.status < 300:
+                try:
+                    response_body = json.loads(response.read().decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    response_body = {}
+                logger.info(
+                    "Notification email accepted by Resend; id=%s",
+                    response_body.get("id", "unknown"),
+                )
                 return True
             logger.error("Resend email request returned HTTP %s", response.status)
             return False

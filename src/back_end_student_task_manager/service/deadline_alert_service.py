@@ -15,6 +15,7 @@ from back_end_student_task_manager.service.email_service import (
 from back_end_student_task_manager.service.firebase_service import (
     send_push_to_user,
 )
+from back_end_student_task_manager.service.telegram_service import send_notification_telegram
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +150,7 @@ def process_upcoming_deadline_alerts(
 
     emails_sent = 0
     pushes_sent = 0
+    telegram_sent = 0
     for notification, user, task, due_utc, remaining_text, alert_kind in pending_alerts:
         if alert_kind == "deadline_overdue":
             sent = send_overdue_task_email(
@@ -170,6 +172,9 @@ def process_upcoming_deadline_alerts(
         if sent:
             emails_sent += 1
 
+        if send_notification_telegram(notification.title, notification.message):
+            telegram_sent += 1
+
         push_result = send_push_to_user(
             db,
             user_id=user.id,
@@ -187,6 +192,7 @@ def process_upcoming_deadline_alerts(
         "checked": len(upcoming_candidates) + len(overdue_candidates),
         "notifications_created": len(pending_alerts),
         "emails_sent": emails_sent,
+        "telegram_sent": telegram_sent,
         "pushes_sent": pushes_sent,
         "notifications": [item[0] for item in pending_alerts],
     }

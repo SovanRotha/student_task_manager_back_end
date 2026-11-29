@@ -17,6 +17,7 @@ from back_end_student_task_manager.service.email_service import (
     send_task_completed_email,
     send_task_created_email,
 )
+from back_end_student_task_manager.service.telegram_service import send_notification_telegram
 
 router = APIRouter(
     prefix="/tasks",
@@ -49,6 +50,11 @@ def create(
         created.due_date,
         created.priority,
     )
+    background_tasks.add_task(
+        send_notification_telegram,
+        f"Task created: {created.title}",
+        f"Your task has been created successfully. Due date: {created.due_date or 'No due date'}. Priority: {created.priority}.",
+    )
     if (
         config.DEADLINE_ALERT_ENABLED
         and created.due_date is not None
@@ -73,6 +79,11 @@ def update(
             current_user.email,
             current_user.name,
             updated.title,
+        )
+        background_tasks.add_task(
+            send_notification_telegram,
+            f"Task completed: {updated.title}",
+            f"Congratulations, {current_user.name}! You completed your task.",
         )
     elif (
         config.DEADLINE_ALERT_ENABLED

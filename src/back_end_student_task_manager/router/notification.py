@@ -16,6 +16,7 @@ from back_end_student_task_manager.model.user import User
 from back_end_student_task_manager.service import deadline_alert_service
 from back_end_student_task_manager.service import firebase_service
 from back_end_student_task_manager.service.email_service import send_notification_email
+from back_end_student_task_manager.service.telegram_service import send_notification_telegram
 
 router = APIRouter(
     prefix="/notifications",
@@ -92,6 +93,11 @@ def create(
     background_tasks.add_task(
         send_notification_email,
         current_user.email,
+        notification.title,
+        notification.message,
+    )
+    background_tasks.add_task(
+        send_notification_telegram,
         notification.title,
         notification.message,
     )
