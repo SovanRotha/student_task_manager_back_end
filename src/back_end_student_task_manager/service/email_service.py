@@ -112,6 +112,8 @@ def _send_with_resend(
         headers={
             "Authorization": f"Bearer {config.RESEND_API_KEY}",
             "Content-Type": "application/json",
+            # Cloudflare rejects Python-urllib's default User-Agent with HTTP 403 (1010).
+            "User-Agent": "StudentTaskManager/1.0",
         },
         method="POST",
     )

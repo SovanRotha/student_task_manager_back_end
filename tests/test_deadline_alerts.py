@@ -367,6 +367,36 @@ class DeadlineAndTaskAlertTests(unittest.TestCase):
         self.assertIn("Task completed: Done <Task>", completed_msg["Subject"])
         self.assertIn("Congratulations!", completed_msg.get_body(preferencelist=("html",)).get_content())
 
+    def test_resend_sets_user_agent_header(self):
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.read.return_value = b'{"id":"email_123"}'
+        mock_cm = MagicMock()
+        mock_cm.__enter__.return_value = mock_response
+
+        with (
+            patch.object(config, "EMAIL_PROVIDER", "resend"),
+            patch.object(config, "RESEND_API_KEY", "re_test_key"),
+            patch.object(config, "EMAIL_FROM", "onboarding@resend.dev"),
+            patch.object(config, "EMAIL_REPLY_TO", "owner@gmail.com"),
+            patch(
+                "back_end_student_task_manager.service.email_service.urlopen",
+                return_value=mock_cm,
+            ) as mock_urlopen,
+        ):
+            sent = email_service.send_notification_email(
+                recipient="student@gmail.com",
+                title="Test Alert",
+                message="Hello from Resend",
+            )
+
+        self.assertTrue(sent)
+        mock_urlopen.assert_called_once()
+        req = mock_urlopen.call_args.args[0]
+        headers = {k.lower(): v for k, v in req.header_items()}
+        self.assertEqual(headers.get("user-agent"), "StudentTaskManager/1.0")
+        self.assertEqual(headers.get("authorization"), "Bearer re_test_key")
+
 
 if __name__ == "__main__":
     unittest.main()
