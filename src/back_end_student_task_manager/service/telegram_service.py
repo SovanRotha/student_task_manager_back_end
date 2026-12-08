@@ -1,11 +1,35 @@
 import json
 import logging
+from datetime import datetime
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from back_end_student_task_manager.core import config
 
 logger = logging.getLogger(__name__)
+
+def send_task_created_telegram(
+    task_title: str,
+    due_date: datetime | None,
+    priority: str,
+    category_name: str | None,
+) -> bool:
+    due_text = due_date.strftime("%b %d, %Y %H:%M") if due_date else "Not set"
+    category_text = category_name or "Uncategorized"
+    return send_notification_telegram(
+        "✅ TASK CREATED",
+        f"📝 {task_title}\n"
+        f"📅 Due: {due_text}\n"
+        f"⚡ Priority: {priority.title()}\n"
+        f"📂 Category: {category_text}",
+    )
+
+
+def send_category_created_telegram(name: str, description: str | None) -> bool:
+    message = f"📂 {name}"
+    if description:
+        message += f"\n🗒 {description}"
+    return send_notification_telegram("✅ CATEGORY CREATED", message)
 
 
 def send_notification_telegram(title: str, message: str) -> bool:
