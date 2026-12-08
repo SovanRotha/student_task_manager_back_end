@@ -6,6 +6,7 @@ import threading
 import firebase_admin
 from firebase_admin import credentials, messaging
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from back_end_student_task_manager.core import config
 from back_end_student_task_manager.database.connection import SessionLocal
@@ -93,12 +94,16 @@ def unregister_device_token(db: Session, user_id: int, token: str) -> bool:
 
 
 def list_user_device_tokens(db: Session, user_id: int) -> list[DeviceToken]:
-    return (
-        db.query(DeviceToken)
-        .filter(DeviceToken.user_id == user_id)
-        .order_by(DeviceToken.id.desc())
-        .all()
-    )
+    try:
+        return (
+            db.query(DeviceToken)
+            .filter(DeviceToken.user_id == user_id)
+            .order_by(DeviceToken.id.desc())
+            .all()
+        )
+    except (OperationalError, ProgrammingError):
+        db.rollback()
+        return []
 
 
 def send_push_to_user(

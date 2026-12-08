@@ -68,22 +68,6 @@ def process_upcoming_deadline_alerts(
         query = query.filter(Task.user_id == user_id)
 
     upcoming_candidates = query.all()
-    overdue_query = (
-        db.query(Task, User)
-        .join(User, Task.user_id == User.id)
-        .filter(
-            User.status == "active",
-            Task.due_date.isnot(None),
-            Task.completed_at.is_(None),
-            Task.status != "completed",
-            Task.due_date < current_time,
-        )
-        .order_by(Task.due_date.asc())
-    )
-    if user_id is not None:
-        overdue_query = overdue_query.filter(Task.user_id == user_id)
-    overdue_candidates = overdue_query.all()
-
     # Tuple fields: notification, user, task, due time, remaining text, alert kind.
     pending_alerts: list[tuple[Notification, User, Task, datetime, str, str]] = []
 
@@ -112,36 +96,6 @@ def process_upcoming_deadline_alerts(
         db.add(notification)
         task.deadline_notified_due_date = task.due_date
         pending_alerts.append((notification, user, task, due_utc, remaining_text, "deadline_reminder"))
-
-    for task, user in overdue_candidates:
-        due_utc = _as_utc(task.due_date)
-        due_text = due_utc.strftime("%Y-%m-%d %H:%M UTC")
-        # The type + due date in the message makes overdue delivery idempotent
-        # across polling cycles, and allows a changed due date to alert again.
-        already_alerted = (
-            db.query(Notification.id)
-            .filter(
-                Notification.user_id == user.id,
-                Notification.task_id == task.id,
-                Notification.notification_type == "deadline_overdue",
-                Notification.message.contains(due_text),
-            )
-            .first()
-        )
-        if already_alerted:
-            continue
-
-        title = f"Task overdue: {task.title}"[:100]
-        message = f"Task '{task.title}' was due {due_text} and is still incomplete."[:255]
-        notification = Notification(
-            user_id=user.id,
-            task_id=task.id,
-            title=title,
-            message=message,
-            notification_type="deadline_overdue",
-        )
-        db.add(notification)
-        pending_alerts.append((notification, user, task, due_utc, "overdue", "deadline_overdue"))
 
     if pending_alerts:
         db.commit()
@@ -189,7 +143,7 @@ def process_upcoming_deadline_alerts(
         pushes_sent += push_result["sent"]
 
     return {
-        "checked": len(upcoming_candidates) + len(overdue_candidates),
+        "checked": len(upcoming_candidates),
         "notifications_created": len(pending_alerts),
         "emails_sent": emails_sent,
         "telegram_sent": telegram_sent,
